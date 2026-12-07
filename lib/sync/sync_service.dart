@@ -254,7 +254,10 @@ class SyncService extends ChangeNotifier {
       final remoteHost = req.connectionInfo?.remoteAddress.address;
       if (req.method == 'POST' && req.uri.path == '/sync') {
         final p = store.peer(from);
-        if (p == null) return _deny(req);
+        if (p == null) {
+          await _deny(req);
+          return;
+        }
         final msg = await crypto.open(p.secret, body);
         final remote =
             SharedData.fromJson(Map<String, dynamic>.from(msg['data'] as Map));
@@ -280,7 +283,10 @@ class SyncService extends ChangeNotifier {
       }
       if (req.method == 'POST' && req.uri.path == '/pair') {
         final secret = _pairingSecret;
-        if (secret == null) return _deny(req);
+        if (secret == null) {
+          await _deny(req);
+          return;
+        }
         final msg = await crypto.open(secret, body);
         final peer = Peer(
           id: msg['id'] as String,
