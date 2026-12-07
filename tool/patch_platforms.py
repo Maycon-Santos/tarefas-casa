@@ -25,6 +25,11 @@ def patch_android():
                else "coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'")
         s += "\ndependencies {\n    " + dep + "\n}\n"
 
+    # 1b) flutter_local_notifications/androidx exigem compilar contra a API 37
+    #     (não muda em quais celulares o app instala; isso é o minSdk).
+    s = re.sub(r"compileSdk\s*=\s*flutter\.compileSdkVersion", "compileSdk = 37", s)
+    s = re.sub(r"compileSdkVersion\s+flutter\.compileSdkVersion", "compileSdkVersion 37", s)
+
     # 2) Assinatura fixa: permite atualizar o app sem desinstalar (e sem
     #    perder os dados). A chave fica em tool/signing/.
     if 'create("release")' not in s and "release {\n            storeFile" not in s:
