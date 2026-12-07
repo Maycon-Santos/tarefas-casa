@@ -1,0 +1,101 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: tool/bootstrap.sh
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+
+  android:
+    name: Android (.apk)
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: tool/bootstrap.sh
+      - run: flutter build apk --release
+      - run: cp build/app/outputs/flutter-apk/app-release.apk tarefas-casa.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: tarefas-casa.apk
+
+  linux:
+    name: Linux
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config \
+            libgtk-3-dev libx11-dev libxi-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: tool/bootstrap.sh
+      - run: flutter build linux --release
+      - name: Empacotar
+        run: |
+          PKG=tarefas-casa-linux
+          mkdir -p $PKG/bundle
+          cp -r build/linux/x64/release/bundle/. $PKG/bundle/
+          cp packaging/linux/install.sh packaging/linux/uninstall.sh $PKG/
+          cp assets/icon.png $PKG/tarefas-casa.png
+          tar czf tarefas-casa-linux.tar.gz $PKG
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: tarefas-casa-linux.tar.gz
+
+  release:
+    name: Publicar em Releases
+    needs: [android, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --cleanup-tag --yes 2>/dev/null || true
+          gh release create latest dist/* \
+            --title "Versão mais recente" \
+            --notes "Gerada automaticamente a partir de ${GITHUB_SHA::7}.
+
+          - **Android:** baixe \`tarefas-casa.apk\` no celular e instale.
+          - **Linux:** baixe \`tarefas-casa-linux.tar.gz\`, extraia e rode \`./install.sh\`.
+
+          Veja o README para o passo a passo e o pareamento."

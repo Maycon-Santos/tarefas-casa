@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Tarefas de hoje, com botão para marcar como feita</string>
+    <color name="widget_bg">#F2FFFFFF</color>
+    <color name="widget_card">#FFE3F2EF</color>
+    <color name="widget_text">#FF1B1F1E</color>
+    <color name="widget_subtext">#FF55605D</color>
+    <color name="widget_accent">#FF2E9E8F</color>
+</resources>
